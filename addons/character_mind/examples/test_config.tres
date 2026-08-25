@@ -9,4 +9,10 @@ script = ExtResource("1_kek5s")
 system_prompt = "당신은 게임 속 NPC입니다. 모든 답변은 한국어로 합니다."
 profile = ExtResource("1_lg3kh")
 shared_lore = ExtResource("3_a3hc5")
+blocked_categories = {
+"선정성": ["선정적키워드1", "선정적키워드2"],
+"정치": ["정치키워드1", "정치키워드2"],
+"테스트": ["사과", "바나나"],
+"혐오발언": ["혐오키워드1", "혐오키워드2"]
+}
 metadata/_custom_type_script = "uid://dli61yag1ni50"

@@ -37,6 +37,7 @@ signal request_failed(message: String)
 # --- 내부 상태 ---
 ## 다음 send_message() 호출 전에 대화 기록을 초기화해야 하는지 여부
 var _needs_reset := false
+var _last_player_text: String = ""
 var _emoji_regex: RegEx
 
 func _ready() -> void:
@@ -84,6 +85,7 @@ func send_message(player_text: String) -> void:
 			response_received.emit(filtered_input)
 			return
 	
+	_last_player_text = player_text
 	if dialogue_state and dialogue_state.is_busy():
 		return
 	if dialogue_state:
@@ -190,6 +192,12 @@ func _on_response_finished(full_text: String) -> void:
 			return
 		processed_text = safe_text
 
+	if memory:
+		if _last_player_text != "":
+			memory.add_entry("플레이어: " + _last_player_text)
+		if processed_text != "":
+			memory.add_entry(processed_text)
+
 	if processed_text != "":
 		response_token.emit(processed_text)
 	response_received.emit(processed_text)
@@ -214,6 +222,7 @@ func _apply_config_to_nodes() -> void:
 	if guardrail and config:
 		guardrail.blocked_categories = config.blocked_categories
 		guardrail.fallback_lines = config.guardrail_fallback_lines
+		guardrail._rebuild_cache()
 	if emotion and config.profile:
 		emotion.decay_interval = config.profile.decay_interval
 	if memory and config:

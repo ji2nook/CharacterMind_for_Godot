@@ -16,6 +16,10 @@ signal blocked(category: String, text: String)
 
 func _ready() -> void:
 	_active_fallbacks = fallback_lines
+	_rebuild_cache()
+
+func _rebuild_cache() -> void:
+	_lower_cache.clear()
 	for category in blocked_categories.keys():
 		var lower_list: Array[String] = []
 		for keyword in blocked_categories[category]:
