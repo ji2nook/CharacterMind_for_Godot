@@ -19,3 +19,7 @@ func say(_message: String, _raw_message: String = "") -> void:
 ## 대화 기록을 초기화한다 (캐릭터 전환 등)
 func reset() -> void:
 	pass
+
+## 현재 사용 중인 모델 이름을 반환한다
+func get_model_name() -> String:
+	return ""

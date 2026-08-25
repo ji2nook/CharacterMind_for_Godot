@@ -11,6 +11,7 @@ extends Node
 @export var bob_profile: CharacterProfile
 
 var current_profile: CharacterProfile
+var _model_name: String = ""
 
 # --- UI 노드 참조 : 대화 페이지 ---
 @onready var npc_chat: CharacterChat = $NPCChat
@@ -72,6 +73,8 @@ func _start_conversation(profile: CharacterProfile) -> void:
 	if profile == null:
 		return
 	current_profile = profile
+	_model_name = npc_chat.backend.get_model_name()
+	status_label.text = "현재 사용중인 모델: %s" % _model_name
 	npc_chat.switch_character(profile)
 	_chat_log_content = ""
 	chat_log.clear()
@@ -189,15 +192,15 @@ func _scroll_to_bottom() -> void:
 	_scrollbar.value = _scrollbar.max_value
 
 func _on_emotion_changed(affection: int, trust: int) -> void:
-	status_label.text = "호감도: %d / 신뢰도: %d | 단계: %s | 감정: %s(%d)" % [
-		affection, trust,
+	status_label.text = "현재 사용중인 모델 : %s | 호감도: %d / 신뢰도: %d | 단계: %s | 감정: %s(%d)" % [
+		_model_name, affection, trust,
 		npc_chat.emotion.get_stage_name(),
 		npc_chat.mood.current_label, npc_chat.mood.current_intensity,
 	]
 
 func _on_mood_changed(label: String, intensity: int) -> void:
-	status_label.text = "호감도: %d / 신뢰도: %d | 단계: %s | 감정: %s(%d)" % [
-		npc_chat.emotion.affection, npc_chat.emotion.trust,
+	status_label.text = "현재 사용중인 모델 : %s | 호감도: %d / 신뢰도: %d | 단계: %s | 감정: %s(%d)" % [
+		_model_name, npc_chat.emotion.affection, npc_chat.emotion.trust,
 		npc_chat.emotion.get_stage_name(),
 		label, intensity,
 	]

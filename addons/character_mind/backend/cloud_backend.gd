@@ -15,7 +15,7 @@ const _MAX_RETRIES: int = 3
 ## 최후 수단 — Inspector에 직접 입력 시 커밋 전 반드시 비울 것
 @export var api_key: String = ""
 ## 사용할 모델 ID
-@export var model: String = "google/gemma-4-26b-a4b-it:free"
+@export var model: String = "nvidia/nemotron-3-ultra-550b-a55b:free"
 ## 최대 응답 토큰 수.
 ## 에러 로그에 finish_reason=length가 뜨면 이 값을 높이거나,
 ## CharacterAIConfig.system_prompt에 '답변은 2~3문장으로 짧게 유지해' 같은 지시를 추가하세요.
@@ -52,6 +52,9 @@ func say(message: String, raw_message: String = "") -> void:
 func reset() -> void:
 	_history.clear()
 
+func get_model_name() -> String:
+	return model
+
 func _send_request() -> void:
 	var messages: Array = [{"role": "system", "content": system_prompt}]
 	messages.append_array(_history)
@@ -84,6 +87,18 @@ func _on_request_completed(
 			request_failed.emit("응답을 해석하지 못했어요. 다시 말을 걸어주세요.")
 			return
 		var data: Dictionary = json.get_data()
+		# 200이어도 본문에 error 필드가 있으면 업스트림 오류 — 재시도한다
+		if data.has("error"):
+			var err_code: int = data.get("error", {}).get("code", 0)
+			var err_msg: String = data.get("error", {}).get("message", "")
+			push_error("CloudBackend: 업스트림 오류 %d — %s" % [err_code, err_msg])
+			if _retry_count < _MAX_RETRIES:
+				_retry_count += 1
+				await get_tree().create_timer(5.0).timeout
+				_send_request()
+			else:
+				request_failed.emit("서버가 일시적으로 응답하지 않아요. 잠시 후 다시 말을 걸어주세요.")
+			return
 		var choices: Array = data.get("choices", [])
 		if choices.is_empty():
 			push_error("CloudBackend: 응답에 choices 없음 — %s" % body.get_string_from_utf8())
