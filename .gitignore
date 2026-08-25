@@ -3,6 +3,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+*.import
 
 # NobodyWho 바이너리 (AssetLib에서 직접 설치)
 addons/nobodywho/
