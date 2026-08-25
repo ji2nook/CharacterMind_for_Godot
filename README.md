@@ -17,8 +17,19 @@
 
 ---
 
+## 🎬 시연 영상
+
+<div align="center">
+
+[![시연 영상](https://img.youtube.com/vi/IXyk5Yk5PlI/maxresdefault.jpg)](https://youtu.be/IXyk5Yk5PlI)
+
+</div>
+
+---
+
 ## 📋 목차
 
+- [시연 영상](#-시연-영상)
 - [프로젝트 소개](#-프로젝트-소개)
 - [주요 기능](#-주요-기능)
 - [스크린샷](#-스크린샷)
@@ -282,6 +293,6 @@ npc_chat.config.system_prompt = "너는 게임 속 NPC야. 답변은 2~3문장�
 
 ### 참고 및 크레딧
 
-- [NobodyWho](https://github.com/nobodywho-ooo/nobodywho) — Godot용 로컬 LLM 런타임 (llama.cpp 기반), MIT License
+- [NobodyWho](https://github.com/nobodywho-ooo/nobodywho) — Godot용 로컬 LLM 런타임 (llama.cpp 기반), EUPL-1.2
 - [Godot Engine](https://godotengine.org/) — 오픈소스 게임 엔진, MIT License
 - 이 프로젝트의 일부 코드는 [Claude (Anthropic)](https://claude.ai)의 도움을 받아 작성되었습니다
