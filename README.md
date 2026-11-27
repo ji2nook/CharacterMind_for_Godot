@@ -1,13 +1,13 @@
 # CharacterMind for Godot
 
-**Godot 4용 AI NPC 프레임워크** — 로컬 GGUF 모델로 인터넷 없이 완전 오프라인 구동
+**Godot 4용 AI NPC 프레임워크** — 로컬 GGUF 백엔드 모델 사용 시 완전 오프라인 구동
 
 > 2026 오픈소스 개발자대회 출품작 | 학생 부문 · 자유과제 · 인공지능
 
 <div align="center">
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
-![Godot](https://img.shields.io/badge/Godot-4.4+-blue?style=for-the-badge&logo=godot-engine&logoColor=white)
+![Godot](https://img.shields.io/badge/Godot-4.7+-blue?style=for-the-badge&logo=godot-engine&logoColor=white)
 ![GDScript](https://img.shields.io/badge/GDScript-478CBF?style=for-the-badge&logo=godot-engine&logoColor=white)
 ![LLM](https://img.shields.io/badge/LLM-llama.cpp-green?style=for-the-badge)
 
@@ -54,8 +54,8 @@ Convai, Inworld AI 등 Unity나 Unreal Engine에서 사용할 수 있는 장기 
 - **완전 오프라인 구동** — 인터넷 연결 없이 로컬 GGUF 모델만으로 NPC 대화 생성
 - **모듈형 노드 설계** — 필요한 기능만 씬에 추가, 불필요한 노드는 생략 가능
 - **감정 시스템** — 호감도·신뢰도·감정 상태가 대화 흐름에 따라 실시간으로 변화
-- **장기 기억** — 임베딩 기반 의미론적 검색으로 과거 대화 내용을 맥락에 따라 회상
-- **가드레일** — 캐릭터 설정에 맞지 않는 발언을 차단하고 자연스러운 fallback 대사로 대체
+- **장기 기억** — 임베딩 모델 연결 시 의미 기반 검색, 미연결 시 키워드/최신성 기반 검색으로 과거 대화를 회상
+- **가드레일** — 키워드 필터 + 시스템 프롬프트로 금지 주제에 대한 화제 전환
 - **액션 시스템** — 특정 대화 조건에서 게임 이벤트를 트리거
 - **세이브·로드** — 캐릭터 감정 상태와 기억을 자동으로 저장하고 복원
 - **클라우드 백엔드** — 로컬 환경이 부족할 경우 OpenRouter API로 즉시 전환 가능
@@ -65,15 +65,18 @@ Convai, Inworld AI 등 Unity나 Unreal Engine에서 사용할 수 있는 장기 
 | 노드 | 역할 |
 |---|---|
 | `CharacterChat` | 대화 진입점. 다른 모든 노드를 조율하며 `send_message()` / `switch_character()` 제공 |
+| `LocalBackend` | NobodyWho 기반 로컬 추론 백엔드. `NobodyWhoModel` 노드를 연결해 인터넷 없이 동작 |
+| `CloudBackend` | OpenRouter(OpenAI 호환) API 백엔드. 업스트림 오류 시 최대 3회 재시도, `frequency_penalty`로 반복 응답 억제 |
 | `CharacterGuardrail` | 입력·출력 콘텐츠 필터링. 부적절한 발언을 fallback 대사로 대체 |
 | `CharacterEmotion` | 호감도·신뢰도 추적 및 관계 단계(Stage) 관리 |
 | `CharacterMood` | 대화 중 단기 감정 상태 (기쁨·분노·슬픔 등) |
-| `CharacterMemory` | 임베딩 기반 장기 기억 저장·검색 |
+| `CharacterMemory` | 장기 기억 저장·검색 (임베딩 유사도 검색, 임베딩 미연결 시 키워드 검색으로 대체) |
 | `CharacterAction` | 대화 내 특정 조건에서 게임 이벤트를 트리거 |
 | `CharacterPerception` | 시간·장소·최근 이벤트 컨텍스트를 프롬프트에 주입 |
 | `CharacterLore` | 세계관 또는 캐릭터 전용 지식을 관련도 기반으로 주입 |
 | `CharacterDialogueState` | 턴 관리. 응답 생성 중 중복 요청을 방지 |
 | `CharacterSaveManager` | 감정 상태와 기억을 자동 세이브·로드 |
+| `WorldSaveManager` | 캐릭터 간 공유 플래그(이벤트 완료 여부 등) 저장. `CharacterChat`과 독립적으로 게임 코드에서 직접 호출 |
 
 ---
 
@@ -130,18 +133,18 @@ addons/character_mind/
 | Godot | 4.4 이상 |
 | NobodyWho | AssetLib에서 설치 (`nobodywho` 검색) |
 | 추론 모델 | GGUF 포맷 — 아래 권장 모델 참고 |
-| 임베딩 모델 | nomic-embed-text GGUF — `CharacterMemory` 사용 시 필수 |
+| 임베딩 모델 | nomic-embed-text GGUF — 선택 (미설치 시 기억 검색이 키워드 방식으로 동작) |
 
 ### 필수 프로그램 설치
 
 #### 1단계. 플러그인 설치
 
-> NobodyWho를 먼저 설치해야 character_mind 플러그인이 오류 없이 활성화됩니다.
+> `LocalBackend`가 NobodyWho 타입을 참조하기 때문에, 클라우드 백엔드만 사용하더라도 NobodyWho를 먼저 설치해야 스크립트 오류가 발생하지 않습니다.
 
-1. 이 저장소를 클론하거나 ZIP으로 다운로드
-2. `addons/character_mind/` 폴더를 자신의 Godot 프로젝트에 복사
-3. Godot AssetLib에서 **NobodyWho** 설치 (AssetLib → `nobodywho` 검색)
-4. `프로젝트 > 프로젝트 설정 > 플러그인`에서 **character_mind** 활성화
+1. Godot AssetLib에서 **NobodyWho** 설치 (AssetLib → `nobodywho` 검색)
+2. 이 저장소를 클론하거나 ZIP으로 다운로드
+3. `addons/character_mind/` 폴더를 자신의 Godot 프로젝트의 `addons/`에 복사
+4. 에디터를 재시작하면 노드 추가 창(`Ctrl+A`)에서 `CharacterChat` 등을 검색해 바로 추가할 수 있습니다 (모든 노드가 `class_name`으로 등록되어 있어 별도 플러그인 활성화가 필요 없습니다)
 
 #### 2단계. 모델 준비
 
@@ -150,17 +153,25 @@ addons/character_mind/
 ```
 models/
 ├── your-model-Q4_K_M.gguf              # 추론 모델
-└── nomic-embed-text-v1.5.Q8_0.gguf    # 임베딩 모델 (장기 기억 사용 시)
+└── nomic-embed-text-v1.5.Q8_0.gguf     # 임베딩 모델 (선택: 의미 기반 기억 검색용)
 ```
 
 | 용도 | 권장 | 비고 |
 |---|---|---|
 | 추론 | 7B 이상 GGUF 모델 | [Hugging Face](https://huggingface.co/models?search=gguf)에서 검색 |
-| 임베딩 | [nomic-embed-text-v1.5](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF) | 장기 기억 기능에 필수 |
+| 임베딩 | [nomic-embed-text-v1.5](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF) |  선택 (의미 기반 기억 검색 시 권장) |
 
 > 개발·테스트는 Qwen2.5-1.5B-Instruct Q3_K_M GGUF로 진행했으나 응답 품질이 낮습니다. GPU 환경이라면 7B 이상을 권장합니다.
 
-모델 파일을 배치한 후, 씬의 `LocalBackend` 노드를 선택하고 Inspector에서 모델 경로를 지정합니다.
+모델 파일은 NobodyWho 노드를 통해 연결합니다.
+
+
+1. 씬에 `NobodyWhoModel` 노드를 추가하고, Inspector의 `Model Path`에 추론 모델(`res://models/your-model-Q4_K_M.gguf`)을 지정
+2. `LocalBackend`의 `Model Node`에 1번 노드를 지정
+3. (선택) 임베딩 기반 기억 검색을 사용하려면
+    - `NobodyWhoModel`을 하나 더 추가하여 `Model Path`에 임베딩 모델을 지정
+    - `NobodyWhoEncoder` 노드를 추가하고 `Model Node`에 위 노드를 지정
+    - `CharacterMemory`의 `Embedding Node`에 `NobodyWhoEncoder`를 지정
 
 #### 3단계. 캐릭터 프로필 만들기
 
@@ -171,21 +182,22 @@ models/
 #### 4단계. 씬에 노드 추가
 
 ```
-CharacterChat              ← 필수: 대화 진입점
-├── LocalBackend           ← 로컬 LLM 백엔드
-├── CharacterGuardrail     ← 콘텐츠 필터
-├── CharacterEmotion       ← 호감도·신뢰도 추적
-├── CharacterMood          ← 단기 감정 상태
-├── CharacterMemory        ← 장기 기억
-│   └── EmbeddingModel     ← NobodyWho 임베딩 노드
-├── CharacterAction        ← 게임 이벤트 트리거
-├── CharacterPerception    ← 시간·장소 컨텍스트 주입
-├── CharacterLore          ← 세계관·지식 주입
-├── CharacterDialogueState ← 턴 관리
-└── CharacterSaveManager   ← 세이브·로드
+SharedModel (NobodyWhoModel)          ← 추론 모델 (LocalBackend 사용 시)
+LocalBackend 또는 CloudBackend        ← 추론 백엔드 (필수, 둘 중 하나)
+CharacterChat                         ← 필수: 대화 진입점
+├── CharacterGuardrail                ← 콘텐츠 필터
+├── CharacterEmotion                  ← 호감도·신뢰도 추적
+├── CharacterMood                     ← 단기 감정 상태
+├── CharacterMemory                   ← 장기 기억
+├── CharacterAction                   ← 게임 이벤트 트리거
+├── CharacterPerception               ← 시간·장소 컨텍스트 주입
+├── CharacterDialogueState            ← 턴 관리
+├── CharacterSaveManager              ← 세이브·로드
+├── EncoderModel (NobodyWhoModel)     ← (선택) 임베딩 모델
+└── EmbeddingModel (NobodyWhoEncoder) ← (선택) 기억 임베딩 생성
 ```
 
-`CharacterChat`은 연결된 노드만 참조하므로 필요하지 않은 노드는 생략할 수 있습니다.
+노드를 배치한 뒤 `CharacterChat`을 선택하고, Inspector의 각 슬롯(`Backend`, `Guardrail`, `Emotion`, `Memory` 등)에 해당 노드를 끌어다 지정합니다. `Backend`와 `Config`는 필수이며, 나머지 슬롯은 비워두면 해당 기능 없이 동작합니다. `CharacterSaveManager`도 자신의 `Emotion`, `Mood`, `Memory` 슬롯을 같은 방식으로 지정해야 합니다.
 
 #### 5단계. 코드 연결
 
@@ -273,15 +285,40 @@ npc_chat.config.temperature = 0.8  # 높을수록 창의적, 낮을수록 일관
 npc_chat.config.system_prompt = "너는 게임 속 NPC야. 답변은 2~3문장으로 짧게 유지해."
 ```
 
+**세계 공유 상태 저장 (WorldSaveManager)**
+
+여러 캐릭터가 함께 참조하는 이벤트 플래그를 저장합니다. 종료 시 자동 저장되며, 불러오기는 직접 호출해야 합니다.
+
+```gdscript
+@onready var world_save: WorldSaveManager = $WorldSaveManager
+
+func _ready() -> void:
+    world_save.load()
+
+func _on_festival_finished() -> void:
+    world_save.set_flag("festival_complete", true)
+
+func _can_enter_castle() -> bool:
+    return world_save.get_flag("festival_complete", false)
+```
+
 #### 클라우드 백엔드 사용 (선택)
 
-로컬 GPU 환경이 없을 경우 `LocalBackend` 대신 `CloudBackend`를 사용할 수 있습니다.
+로컬 GPU 환경이 없을 경우 `LocalBackend` 대신 `CloudBackend`를 사용할 수 있습니다. 현재 예시 씬은 기본적으로 `CloudBackend`에 연결되어 있습니다. 오프라인으로 실행하려면 `NPCChat`의 `Backend` 슬롯을 `LocalBackend`로 바꾸고, `SharedModel`의 `Model Path`에 보유한 GGUF 모델을 지정해야 합니다.
 
 1. [OpenRouter](https://openrouter.ai/)에서 API 키 발급
-2. `api_keys.cfg.example`을 복사해 `api_keys.cfg`로 저장 후 API 키 입력
-3. 씬의 백엔드 노드를 `LocalBackend` → `CloudBackend`로 교체
+2. 아래 방법 중 하나로 키 설정 (위에서부터 우선 적용)
+   - `api_keys.cfg.example`을 복사해 프로젝트 루트에 `api_keys.cfg`로 저장하고, 내용을 키 한 줄로 교체
+   - 환경 변수 `OPENROUTER_API_KEY`
+   - `CloudBackend` Inspector의 `Api Key` 직접 입력 (테스트용, 커밋 전 반드시 비울 것)
+3. `CharacterChat`의 `Backend` 슬롯을 `CloudBackend`로 지정
+4. 사용할 모델은 `CloudBackend`의 `Model`에서 변경 (기본값: `nvidia/nemotron-3-ultra-550b-a55b:free`)
 
-> `api_keys.cfg`는 `.gitignore`에 포함되어 있으므로 실수로 커밋되지 않습니다.
+> ⚠️ **API 키 보안 안내**
+> - `api_keys.cfg`는 `.gitignore`에 포함되어 있어 실수로 커밋되지 않습니다.
+> - 이 방식은 **에디터에서 개발·테스트할 때를 위한 것**입니다. `.cfg`는 Godot 리소스가 아니므로 게임을 내보내면(export) 기본적으로 포함되지 않으며, export 필터에 추가해 포함시키면 플레이어가 키를 꺼내 볼 수 있습니다.
+> - Inspector의 `Api Key`에 입력한 값은 씬 파일(`.tscn`)에 저장되어 배포물에 그대로 포함됩니다.
+> - 실제 배포 시에는 클라이언트에 키를 두지 말고, 자체 서버를 거쳐 OpenRouter를 호출하는 구조를 권장합니다.
 
 ---
 
