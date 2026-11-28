@@ -1,4 +1,4 @@
-# CharacterMind for Godot
+https://github.com/ji2nook/CharacterMind_for_Godot/releases/latesthttps://github.com/ji2nook/CharacterMind_for_Godot/releases/latest# CharacterMind for Godot
 
 **Godot 4용 AI NPC 프레임워크** — 로컬 GGUF 백엔드 모델 사용 시 완전 오프라인 구동
 
@@ -208,7 +208,7 @@ https://github.com/ji2nook/CharacterMind_for_Godot/commit/2599647
 > `LocalBackend`가 NobodyWho 타입을 참조하기 때문에, 클라우드 백엔드만 사용하더라도 NobodyWho를 먼저 설치해야 스크립트 오류가 발생하지 않습니다.
 
 1. Godot AssetLib에서 **NobodyWho** 설치 (AssetLib → `nobodywho` 검색)
-2. 이 저장소를 클론하거나 ZIP으로 다운로드
+2. [Releases](https://github.com/ji2nook/CharacterMind_for_Godot/releases/latest)에서 최신 zip 다운로드
 3. `addons/character_mind/` 폴더를 자신의 Godot 프로젝트의 `addons/`에 복사
 4. 에디터를 재시작하면 노드 추가 창(`Ctrl+A`)에서 `CharacterChat` 등을 검색해 바로 추가할 수 있습니다 (모든 노드가 `class_name`으로 등록되어 있어 별도 플러그인 활성화가 필요 없습니다)
 
