@@ -182,7 +182,7 @@ addons/character_mind/
 프롬프트에 호감도, 신뢰도 수치만 주입하고, 플레이어와 처음 만났다는 정보가 없어서 모델이 관계를 임의로 가정했습니다.
 
 **해결**
-(https://github.com/ji2nook/CharacterMind_for_Godot/commit/2599647)
+[2599647](https://github.com/ji2nook/CharacterMind_for_Godot/commit/2599647)
 
 - `CharacterEmotion`에 `_has_met` 플래그를 추가하고, 첫 대화일 때 "지금이 처음 만나는 것"이라는 상황을 프롬프트에 주입
 - 이 플래그를 세이브 데이터에 포함하여 재시작 후에도 유지
