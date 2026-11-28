@@ -1,4 +1,4 @@
-https://github.com/ji2nook/CharacterMind_for_Godot/releases/latesthttps://github.com/ji2nook/CharacterMind_for_Godot/releases/latest# CharacterMind for Godot
+# CharacterMind for Godot
 
 **Godot 4용 AI NPC 프레임워크** — 로컬 GGUF 백엔드 모델 사용 시 완전 오프라인 구동
 
@@ -144,9 +144,10 @@ addons/character_mind/
 
 **해결**
 반복된 응답을 자동으로 탐지하여 제거하도록 하였습니다 ([ab9b371](https://github.com/ji2nook/CharacterMind_for_Godot/commit/ab9b371)).
-    - 응답 앞 30자가 100자 이상 응답 안에서 5회 이상 등장하면 반복 루프로 판정
-    - 판정된 응답은 버리고 대화 기록을 초기화하여 오염 전파 차단
-    - 클라우드 백엔드에는 `frequency_penalty`(0.8) 적용으로 재발 억제
+
+- 응답 앞 30자가 100자 이상 응답 안에서 5회 이상 등장하면 반복 루프로 판정
+- 판정된 응답은 버리고 대화 기록을 초기화하여 오염 전파 차단
+- 클라우드 백엔드에는 `frequency_penalty`(0.8) 적용으로 재발 억제
 
 **결과**
 루프 발생 시 대화가 오염되지 않고 즉시 재시도 가능한 상태로 복구됩니다.
@@ -163,8 +164,9 @@ addons/character_mind/
 
 **해결**
 [18befb1](https://github.com/ji2nook/CharacterMind_for_Godot/commit/18befb1)
-    - 토큰 스트리밍을 제거하고, 응답 완료 후 전체 텍스트를 가드레일로 검사한 뒤 통과한 경우에만 전달
-    - 체감 지연을 줄이기 위해 예시 씬에서 통과한 응답을 단어 단위로 나눠 타이핑 효과로 표시
+
+- 토큰 스트리밍을 제거하고, 응답 완료 후 전체 텍스트를 가드레일로 검사한 뒤 통과한 경우에만 전달
+- 체감 지연을 줄이기 위해 예시 씬에서 통과한 응답을 단어 단위로 나눠 타이핑 효과로 표시
 
 **결과**
 부적절한 출력이 화면에 잠깐이라도 노출되는 경우를 원천 차단하였습니다. 첫 문자 출력까지의 지연이 늘어나는 트레이드오프를 선택하였습니다.
@@ -180,13 +182,48 @@ addons/character_mind/
 프롬프트에 호감도, 신뢰도 수치만 주입하고, 플레이어와 처음 만났다는 정보가 없어서 모델이 관게를 임의로 가정했습니다.
 
 **해결**
-https://github.com/ji2nook/CharacterMind_for_Godot/commit/2599647
-    - `CharacterEmotion`에 `_has_met` 플래그를 추가하고, 첫 대화일 때 "지금이 처음 만나는 것"이라는 상황을 프롬프트에 주입
-    - 이 플래그를 세이브 데이터에 포함하여 재시작 후에도 유지
+(https://github.com/ji2nook/CharacterMind_for_Godot/commit/2599647)
+
+- `CharacterEmotion`에 `_has_met` 플래그를 추가하고, 첫 대화일 때 "지금이 처음 만나는 것"이라는 상황을 프롬프트에 주입
+- 이 플래그를 세이브 데이터에 포함하여 재시작 후에도 유지
 
 **결과**
 첫 대화에서 초면인 상대에 맞는 반응을 보이고, 두 번째 만남부터는 기존 관게를 이어갑니다.
 </details>
+
+<details>
+<summary><b>4. 최대 기억 초과 이후 새 대화를 기억하지 못하는 문제</b></summary>
+
+**문제**
+기억이 최대 개수인 20개에 도달한 뒤부터 새로 추가된 기억이 다음 턴에 곧바로 삭제되는 문제가 있었습니다. NPC가 처음 19개의 대화만 기억하고 이후 대화는 기억하지 못했습니다.
+
+**원인**
+용량을 초과하면 importance 기준으로 정렬한 뒤 맨 앞 항목을 제거하는 방식이었지만, 기본 importamce가 모두 1로 같아 정렬 후 순서에 의미가 없었습니다. Godot의 `sort_custom`은 기준값이 같은 항목끼리의 원래 순서를 유지하지 않는 불안정 정렬이기 때문입니다.
+
+**해결**
+importance가 같으면 추가 순서(`turn`)가 작은 항목이 앞에 오도록 정렬 기준을 2단계로 지정 ([f937177](https://github.com/ji2nook/CharacterMind_for_Godot/commit/f937177))
+
+**결과**
+가장 오래된 기억부터 순차적으로 제거되는 방식이 적용되었습니다.
+</details>
+
+<details>
+<summary><b>5. 연달아 저장된 기억에 같은 임베딩이 저장되는 문제</b></summary>
+
+**문제**
+한 턴이 끝나면 플레이어 대사와 NPC 대사가 연달아 기억에 저장되는데, NPC 대사 항목에 플레이어 대사의 임베딩이 저장되었습니다. 이로 인해 의미 기반 검색에서 의도하지 않은 기억을 가져올 수 있는 문제가 발생했습니다.
+
+**원인**
+`add_entry()`가 호출될 때마다 인코더의 `encoding_finished` 시그널에 일회성 콜백을 연결했습니다. 요청 두 개가 연달아 들어오면 첫 번째 결과가 도착하는 순간 두 콜백이 모두 실행되어 같은 임베딩을 받고, 두 번째 결과는 받을 곳이 없어 폐기되거나 다음 질문의 인코딩 결과와 섞일 수 있었습니다.
+
+**해결**
+([4d351be](https://github.com/ji2nook/CharacterMind_for_Godot/commit/4d351be))
+
+- 인코딩 요청을 큐에 넣고 하나씩 순서대로 처리
+- 플레이어 질문의 인코딩도 같은 직렬화 경로(`encode_text()`)를 거치도록 통일
+
+**결과**
+연달아 저장된 각 기억이 각각 임베딩을 가지도록 수정되었습니다.
 
 ---
 
