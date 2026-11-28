@@ -302,9 +302,11 @@ func _on_switch_pressed() -> void:
 | 시그널 | 인자 | 발생 시점 |
 |---|---|---|
 | `response_received` | `text: String` | 응답이 완전히 끝났을 때 최종 텍스트와 함께 |
-| `response_token` | `text: String` | 토큰이 생성될 때마다 호출 (스트리밍·타이핑 효과용) |
+| `response_token` | `text: String` | 가드레일을 통과한 응답이 준비됐을 때 한 번 발생 (차단 시에는 발생하지 않음). 예시 씬은 이 텍스트를 단어 단위로 나눠 타이핑 효과로 표시 |
 | `guardrail_blocked` | `fallback: String` | 가드레일이 작동해 응답이 차단됐을 때 |
 | `request_failed` | `message: String` | 백엔드 오류로 응답을 받지 못했을 때 |
+
+> 출력 가드레일이 전체 응답을 검사한 뒤 내보내기 때문에 토큰 단위 실시간 스트리밍은 지원하지 않습니다.
 
 #### 주요 설정
 
