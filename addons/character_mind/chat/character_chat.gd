@@ -103,10 +103,7 @@ func send_message(player_text: String) -> void:
 		_do_send(player_text, [])
 
 func _encode_query(text: String) -> Array:
-	var encoder = memory.embedding_node
-	encoder.encode(text)
-	var emb: PackedFloat32Array = await encoder.encoding_finished
-	return Array(emb)
+	return await memory.encode_text(text)
 
 func _do_send(player_text: String, query_embedding: Array) -> void:
 	var system_text := _build_system_prompt()

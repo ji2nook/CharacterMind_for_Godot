@@ -13,6 +13,10 @@ var entries: Array[Dictionary] = []
 ## 누적 턴 수 — 키워드 검색 시 최신성 가중치 계산에 사용된다
 var turn_count: int = 0
 
+var _encoding: bool = false
+var _queue_running: bool = false
+var _encode_queue: Array[Dictionary] = []
+
 ## 기억 항목이 추가되거나 제거됐을 때 발생
 signal memory_updated
 
@@ -31,11 +35,8 @@ func add_entry(text: String, importance: int = 1) -> void:
 	memory_updated.emit()
 
 	if embedding_node:
-		embedding_node.encoding_finished.connect(
-			func(emb: PackedFloat32Array): entry["embedding"] = Array(emb),
-			CONNECT_ONE_SHOT
-		)
-		embedding_node.encode(text)
+		_encode_queue.append(entry)
+		_process_encode_queue()
 
 ## 현재 메시지와 관련도가 높은 기억을 최대 entries_per_prompt개 반환한다
 ## query_embedding이 있으면 코사인 유사도, 없으면 키워드 검색을 사용한다
@@ -88,3 +89,23 @@ func _keyword_search(current_message: String) -> String:
 	for i in range(min(entries_per_prompt, scored.size())):
 		picked.append(scored[i]["text"])
 	return "\n- ".join(picked)
+
+## 대기 중인 기억 항목을 하나씩 순서대로 인코딩한다
+func _process_encode_queue() -> void:
+	if _queue_running:
+		return
+	_queue_running = true
+	while not _encode_queue.is_empty():
+		var entry: Dictionary = _encode_queue.pop_front()
+		entry["embedding"] = await encode_text(entry["text"])
+	_queue_running = false
+
+## 인코더가 동시에 두 요청을 받지 않도록 직렬화해 임베딩을 반환한다
+func encode_text(text: String) -> Array:
+	while _encoding:
+		await get_tree().process_frame
+	_encoding = true
+	embedding_node.encode(text)
+	var emb: PackedFloat32Array = await embedding_node.encoding_finished
+	_encoding = false
+	return Array(emb)
