@@ -27,7 +27,9 @@ func add_entry(text: String, importance: int = 1) -> void:
 	# 새 항목 추가 전에 공간을 먼저 확보 — 이후 entry는 항상 entries에 존재함을 보장
 	if entries.size() >= max_entries:
 		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return a["importance"] < b["importance"]
+			if a["importance"] != b["importance"]:
+				return a["importance"] < b["importance"]
+			return a["turn"] < b["turn"]
 		)
 		entries.pop_front()
 	var entry := {"text": text, "turn": turn_count, "importance": importance, "embedding": []}
