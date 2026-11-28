@@ -44,6 +44,10 @@ func _ready() -> void:
 	_emoji_regex = RegEx.new()
 	_emoji_regex.compile("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE00}-\\x{FEFF}]")
 	_apply_config_to_nodes()
+	# 시작 캐릭터가 지정돼 있으면 세이브 대상으로 등록하고 저장된 상태를 불러온다
+	if save_manager and config.profile:
+		save_manager.set_character(config.profile.character_name)
+		save_manager.load_state()
 	backend.system_prompt = _build_system_prompt()
 	backend.response_finished.connect(_on_response_finished)
 	backend.request_failed.connect(request_failed.emit)
